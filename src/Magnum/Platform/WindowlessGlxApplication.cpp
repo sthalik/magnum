@@ -286,8 +286,11 @@ WindowlessGlxContext::WindowlessGlxContext(WindowlessGlxContext&& other) noexcep
 }
 
 WindowlessGlxContext::~WindowlessGlxContext() {
-    if(_context)
+    if(_context) {
+        if(glXGetCurrentContext() == _context)
+            glXMakeContextCurrent(_display, 0, 0, nullptr);
         glXDestroyContext(_display, _context);
+    }
     if(_pbuffer)
         glXDestroyPbuffer(_display, _pbuffer);
     if(_display)
