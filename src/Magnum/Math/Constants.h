@@ -173,9 +173,9 @@ template<> struct Constants<Double> {
     static constexpr Double piQuarter() { return 0.7853981633974483; }
     static constexpr Double tau()       { return 6.2831853071795864; }
     static constexpr Double e()         { return 2.7182818284590452; }
-    static constexpr Double sqrt2()     { return 1.4142135623730950; }
+    static constexpr Double sqrt2()     { return 1.4142135623730951; }
     static constexpr Double sqrt3()     { return 1.7320508075688773; }
-    static constexpr Double sqrtHalf()  { return 0.7071067811865475; }
+    static constexpr Double sqrtHalf()  { return 0.7071067811865476; }
 
     static constexpr Double nan() {
         /* For some reason the NAN macro is not constexpr when using clang-cl,
