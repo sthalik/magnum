@@ -339,7 +339,10 @@ WindowlessEglContext::WindowlessEglContext(const Configuration& configuration, G
         ;
     if(!eglBindAPI(api)) {
         Error{} << "Platform::WindowlessEglApplication::tryCreateContext(): cannot bind EGL API:" << Implementation::eglErrorString(eglGetError());
-        eglTerminate(display);
+        #ifndef MAGNUM_TARGET_WEBGL
+        if(!_sharedContext)
+        #endif
+            eglTerminate(display);
         #ifdef CORRADE_TARGET_WINDOWS
         if(window) {
             ReleaseDC(window, deviceContext);
@@ -369,7 +372,10 @@ WindowlessEglContext::WindowlessEglContext(const Configuration& configuration, G
     EGLint configCount;
     if(!eglChooseConfig(display, attribs, &config, 1, &configCount)) {
         Error{} << "Platform::WindowlessEglApplication::tryCreateContext(): cannot get EGL visual config:" << Implementation::eglErrorString(eglGetError());
-        eglTerminate(display);
+        #ifndef MAGNUM_TARGET_WEBGL
+        if(!_sharedContext)
+        #endif
+            eglTerminate(display);
         #ifdef CORRADE_TARGET_WINDOWS
         if(window) {
             ReleaseDC(window, deviceContext);
@@ -381,7 +387,10 @@ WindowlessEglContext::WindowlessEglContext(const Configuration& configuration, G
 
     if(!configCount) {
         Error{} << "Platform::WindowlessEglApplication::tryCreateContext(): no matching EGL visual config available";
-        eglTerminate(display);
+        #ifndef MAGNUM_TARGET_WEBGL
+        if(!_sharedContext)
+        #endif
+            eglTerminate(display);
         #ifdef CORRADE_TARGET_WINDOWS
         if(window) {
             ReleaseDC(window, deviceContext);
@@ -523,7 +532,10 @@ WindowlessEglContext::WindowlessEglContext(const Configuration& configuration, G
         if(!eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, context)) {
             Error{} << "Platform::WindowlessEglContext: cannot make context current:" << Implementation::eglErrorString(eglGetError());
             eglDestroyContext(display, context);
-            eglTerminate(display);
+            #ifndef MAGNUM_TARGET_WEBGL
+            if(!_sharedContext)
+            #endif
+                eglTerminate(display);
             #ifdef CORRADE_TARGET_WINDOWS
             if(window) {
                 ReleaseDC(window, deviceContext);
@@ -584,7 +596,10 @@ WindowlessEglContext::WindowlessEglContext(const Configuration& configuration, G
 
     if(!context) {
         Error{} << "Platform::WindowlessEglApplication::tryCreateContext(): cannot create EGL context:" << Implementation::eglErrorString(eglGetError());
-        eglTerminate(display);
+        #ifndef MAGNUM_TARGET_WEBGL
+        if(!_sharedContext)
+        #endif
+            eglTerminate(display);
         #ifdef CORRADE_TARGET_WINDOWS
         if(window) {
             ReleaseDC(window, deviceContext);
@@ -644,7 +659,10 @@ WindowlessEglContext::WindowlessEglContext(const Configuration& configuration, G
         /* The context isn't made current at this point so unlike the
            destructor we don't need to call eglMakeCurrent() here */
         eglDestroyContext(_display, _context);
-        eglTerminate(display);
+        #ifndef MAGNUM_TARGET_WEBGL
+        if(!_sharedContext)
+        #endif
+            eglTerminate(display);
         #ifdef CORRADE_TARGET_WINDOWS
         if(window) {
             ReleaseDC(window, deviceContext);
