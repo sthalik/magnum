@@ -320,6 +320,12 @@ WindowlessEglContext::WindowlessEglContext(const Configuration& configuration, G
 
         if(!eglInitialize(display, nullptr, nullptr)) {
             Error{} << "Platform::WindowlessEglApplication::tryCreateContext(): cannot initialize EGL:" << Implementation::eglErrorString(eglGetError());
+            #ifdef CORRADE_TARGET_WINDOWS
+            if(window) {
+                ReleaseDC(window, deviceContext);
+                DestroyWindow(window);
+            }
+            #endif
             return;
         }
     }
@@ -518,6 +524,12 @@ WindowlessEglContext::WindowlessEglContext(const Configuration& configuration, G
             Error{} << "Platform::WindowlessEglContext: cannot make context current:" << Implementation::eglErrorString(eglGetError());
             eglDestroyContext(display, context);
             eglTerminate(display);
+            #ifdef CORRADE_TARGET_WINDOWS
+            if(window) {
+                ReleaseDC(window, deviceContext);
+                DestroyWindow(window);
+            }
+            #endif
             return;
         }
 
