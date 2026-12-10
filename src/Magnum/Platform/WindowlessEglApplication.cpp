@@ -96,6 +96,39 @@ bool extensionSupported(const char* const extensions, Containers::ArrayView<cons
     return pos && (pos[extension.size() - 1] == ' ' || pos[extension.size() - 1] == '\0');
 }
 
+#ifdef CORRADE_TARGET_WINDOWS
+/* Prints a message and returns a null handle on failure */
+HWND createWindow() {
+    /* Register the window class (if not yet done) */
+    WNDCLASSW wc;
+    if(!GetClassInfoW(GetModuleHandleW(nullptr), L"Magnum Windowless Application", &wc)) {
+        wc = WNDCLASSW{
+            0,
+            DefWindowProcW,
+            0,
+            0,
+            GetModuleHandleW(nullptr),
+            nullptr,
+            nullptr,
+            HBRUSH(COLOR_BACKGROUND),
+            nullptr,
+            L"Magnum Windowless Application"
+        };
+
+        if(!RegisterClassW(&wc)) {
+            Error{} << "Platform::WindowlessEglContext: cannot create window class:" << GetLastError();
+            return {};
+        }
+    }
+
+    const HWND window = CreateWindowW(wc.lpszClassName, L"Magnum Windowless Application",
+        WS_OVERLAPPEDWINDOW, 0, 0, 32, 32, 0, 0, wc.hInstance, 0);
+    if(!window)
+        Error() << "Platform::WindowlessEglContext: cannot create window:" << GetLastError();
+    return window;
+}
+#endif
+
 }
 #endif
 
@@ -112,6 +145,12 @@ WindowlessEglContext::WindowlessEglContext(const Configuration& configuration, G
     if(configuration.sharedContext() != EGL_NO_CONTEXT && configuration.sharedDisplay() != EGL_NO_DISPLAY) {
         display = configuration.sharedDisplay();
         _sharedContext = true;
+        #ifdef CORRADE_TARGET_WINDOWS
+        /* eglCreateWindowSurface() below needs a window */
+        if(!(window = createWindow()))
+            return;
+        deviceContext = GetDC(window);
+        #endif
     } else
     #endif
     /* Otherwise find the display and initialize EGL */
@@ -257,6 +296,13 @@ WindowlessEglContext::WindowlessEglContext(const Configuration& configuration, G
                 Error{} << "Platform::WindowlessEglApplication::tryCreateContext(): cannot get platform display for a device:" << Implementation::eglErrorString(eglGetError());
                 return;
             }
+
+            #ifdef CORRADE_TARGET_WINDOWS
+            /* eglCreateWindowSurface() below needs a window */
+            if(!(window = createWindow()))
+                return;
+            deviceContext = GetDC(window);
+            #endif
         } else
         /* Otherwise initialize the classic way. WebGL doesn't have any of the
            above, so no need to compile that at all. */
@@ -277,35 +323,8 @@ WindowlessEglContext::WindowlessEglContext(const Configuration& configuration, G
                window. Elsewhere EGL_DEFAULT_DISPLAY is fine. */
             /** @todo investigate if this is still needed */
             #ifdef CORRADE_TARGET_WINDOWS
-            /* Register the window class (if not yet done) */
-            WNDCLASSW wc;
-            if(!GetClassInfoW(GetModuleHandleW(nullptr), L"Magnum Windowless Application", &wc)) {
-                wc = WNDCLASSW{
-                    0,
-                    DefWindowProcW,
-                    0,
-                    0,
-                    GetModuleHandleW(nullptr),
-                    nullptr,
-                    nullptr,
-                    HBRUSH(COLOR_BACKGROUND),
-                    nullptr,
-                    L"Magnum Windowless Application"
-                };
-
-                if(!RegisterClassW(&wc)) {
-                    Error{} << "Platform::WindowlessEglContext: cannot create window class:" << GetLastError();
-                    return;
-                }
-            }
-
-            /* Create the window */
-            window = CreateWindowW(wc.lpszClassName, L"Magnum Windowless Application",
-                WS_OVERLAPPEDWINDOW, 0, 0, 32, 32, 0, 0, wc.hInstance, 0);
-            if(!window) {
-                Error() << "Platform::WindowlessEglContext: cannot create window:" << GetLastError();
+            if(!(window = createWindow()))
                 return;
-            }
 
             /* Initialize */
             deviceContext = GetDC(window);
